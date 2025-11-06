@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-// You can change this if your backend runs elsewhere
+// backend url
 const API_URL = "http://localhost:8080/monitoredx-patient-service/api/patients";
 
 export default function App() {
