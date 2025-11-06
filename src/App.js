@@ -17,7 +17,9 @@ export default function App() {
             zip_code: "",
         },
     });
+
     const [editingId, setEditingId] = useState(null);
+    const [editedPatient, setEditedPatient] = useState({});
 
     // Fetch all patients
     const fetchPatients = async () => {
@@ -98,6 +100,55 @@ export default function App() {
         fetchPatients();
     };
 
+    const handleEditClick = (patient) => {
+        setEditingId(patient.id);
+        setEditedPatient({ ...patient });
+    };
+
+    const handleCancelClick = () => {
+        setEditingId(null);
+        setEditedPatient({});
+    };
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+
+        // Check if it's a nested field (like "address.city")
+        if (name.includes(".")) {
+            const [parent, child] = name.split(".");
+            setEditedPatient((prev) => ({
+                ...prev,
+                [parent]: {
+                    ...prev[parent],
+                    [child]: value,
+                },
+            }));
+        } else {
+            setEditedPatient((prev) => ({ ...prev, [name]: value }));
+        }
+    };
+
+    const handleSaveClick = async (id) => {
+        try {
+            const response = await fetch(`http://localhost:8080/monitoredx-patient-service/api/patients/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(editedPatient),
+            });
+
+            if (response.ok) {
+                alert("Patient updated successfully!");
+                setEditingId(null);
+                fetchPatients(); // reload data
+            } else {
+                const error = await response.json();
+                alert("Error updating patient: " + error.message);
+            }
+        } catch (error) {
+            alert("Something went wrong: " + error.message);
+        }
+    };
+
     return (
         <div style={{ padding: 20, fontFamily: "Arial" }}>
             <h2>Patients CRUD</h2>
@@ -108,7 +159,7 @@ export default function App() {
                     placeholder="First Name"
                     value={form.first_name}
                     onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                    // required
+                // required
                 />
                 <input
                     name="last_name"
@@ -138,8 +189,8 @@ export default function App() {
                     onChange={(e) => setForm({
                         ...form,
                         address: {
-                            ...form.address,        
-                            address: e.target.value 
+                            ...form.address,
+                            address: e.target.value
                         }
                     })}
                 />
@@ -150,8 +201,8 @@ export default function App() {
                     onChange={(e) => setForm({
                         ...form,
                         address: {
-                            ...form.address,        
-                            city: e.target.value 
+                            ...form.address,
+                            city: e.target.value
                         }
                     })}
                 />
@@ -162,8 +213,8 @@ export default function App() {
                     onChange={(e) => setForm({
                         ...form,
                         address: {
-                            ...form.address,        
-                            state: e.target.value 
+                            ...form.address,
+                            state: e.target.value
                         }
                     })}
                 />
@@ -174,8 +225,8 @@ export default function App() {
                     onChange={(e) => setForm({
                         ...form,
                         address: {
-                            ...form.address,        
-                            zip_code: e.target.value 
+                            ...form.address,
+                            zip_code: e.target.value
                         }
                     })}
                 />
@@ -203,17 +254,114 @@ export default function App() {
                     {patients.map((p) => (
                         <tr key={p.id}>
                             <td>{p.id}</td>
-                            <td>{p.first_name}</td>
-                            <td>{p.last_name}</td>
-                            <td>{p.phone_number}</td>
-                            <td>{p.email}</td>
-                            <td>{p.address.address}</td>
-                            <td>{p.address.city}</td>
-                            <td>{p.address.state}</td>
-                            <td>{p.address.zip_code}</td>
                             <td>
-                                <button onClick={() => editPatient(p)}>Edit</button>
-                                <button onClick={() => deletePatient(p.id)}>Delete</button>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="first_name"
+                                        value={editedPatient.first_name || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.first_name
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="last_name"
+                                        value={editedPatient.last_name || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.last_name
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="phone_number"
+                                        value={editedPatient.phone_number || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.phone_number
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        value={editedPatient.email || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.email
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="address.address"
+                                        value={editedPatient.address?.address || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.address.address
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="address.city"
+                                        value={editedPatient.address?.city || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.address.city
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="address.state"
+                                        value={editedPatient.address?.state || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.address.state
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <input
+                                        type="text"
+                                        name="address.zip_code"
+                                        value={editedPatient.address?.zip_code || ""}
+                                        onChange={handleInputChange}
+                                    />
+                                ) : (
+                                    p.address.zip_code
+                                )}
+                            </td>
+                            <td>
+                                {editingId === p.id ? (
+                                    <>
+                                        <button onClick={() => handleSaveClick(p.id)}>Save</button>
+                                        <button onClick={handleCancelClick}>Cancel</button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button onClick={() => handleEditClick(p)}>Edit</button>
+                                        <button onClick={() => deletePatient(p.id)}>Delete</button>
+                                    </>
+                                )}
                             </td>
                         </tr>
                     ))}
